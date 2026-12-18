@@ -68,6 +68,17 @@ if [ "$(comp "$W/m.json" curl | cut -d' ' -f2)" != "pkg:github/curl/curl@1111111
   echo "ok    curl's commit is the submodule's, not the recipe's copy"
 else echo "FAIL  curl's commit came from the recipe"; fails=1; fi
 
+# the OpenSC archive may come from the project's own repository: the bill then
+# names that repository, and no third owner is taken for either
+F="$W/Fork"; cp -R "$M" "$F"
+sedi 's|github.com/OpenSC/OpenSC/archive/|github.com/LibreSCRS/OpenSC/archive/|' "$F/packaging/arch/PKGBUILD"
+run --root "$F" --repo Mid --out "$W/f.json" --require opensc
+expect "the OpenSC archive of the project's own repository is found" 0 "5 components"
+[ "$(comp "$W/f.json" opensc)" = "git-$OSC pkg:github/LibreSCRS/OpenSC@$OSC" ] || { echo "FAIL  the OpenSC component names the repository its archive comes from"; fails=1; }
+sedi 's|github.com/LibreSCRS/OpenSC/archive/|github.com/someone-else/OpenSC/archive/|' "$F/packaging/arch/PKGBUILD"
+run --root "$F" --repo Mid --out "$W/f2.json" --require opensc
+expect "an OpenSC archive under an unknown owner is not taken for OpenSC" 1 "not found in the tree: opensc"
+
 rm "$M/thirdparty/miniz/VERSION.txt"; printf '#define MZ_VERSION "11.3.2"\n' >"$M/thirdparty/miniz/miniz.h"
 run --root "$M" --repo Mid --out "$W/m2.json"
 cases=$((cases + 1))

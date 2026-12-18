@@ -12,7 +12,11 @@
 #           release-asset tarball (its sum cannot exist before the tag), no
 #           sibling repository (the recipes were near-copies), no v-prefix, no
 #           branch or missing ref, no tag without ?signed. --srcname also fixes
-#           the local name (build() cds into it).
+#           the local name (build() cds into it). One LibreSCRS source is not a
+#           sibling: https://github.com/LibreSCRS/OpenSC/archive/<40-hex>.tar.gz,
+#           the project's OpenSC tree, is an upstream archive at a fixed commit
+#           like OpenSC's own and is judged by `trust`. Spelled any other way
+#           (a branch, a tag, a git source) it is refused as a sibling.
 #   version pkgver equals the first line of VERSION.
 #   pins    every submodule gitlink of the index appears verbatim in the recipe;
 #           each --pin VAR=FILE: the recipe's VAR=<40-hex> equals the one
@@ -116,6 +120,7 @@ for e in "${entries[@]}"; do
   rest="${url#*github.com/LibreSCRS/}"
   erepo="${rest%%[/.#?]*}"
   if [ "$erepo" != "$REPO" ]; then
+    [[ "$url" =~ ^https://github\.com/LibreSCRS/OpenSC/archive/[0-9a-f]{40}\.tar\.gz$ ]] && continue
     bad "own: fetches LibreSCRS/$erepo while this repository is $REPO -- a recipe copied from a sibling builds the sibling"
     continue
   fi

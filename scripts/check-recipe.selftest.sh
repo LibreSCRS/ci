@@ -110,6 +110,24 @@ check "own: the own source twice" 1 "found 2" "$d" "${FLAGS[@]}"
 d=$(fixture vacuum); edit "$d" 's/^source=(/sources=(/'
 check "own: source=() renamed, the vacuum" 1 "vacuum" "$d" "${FLAGS[@]}"
 d=$(fixture named); GITHUB_REPOSITORY=LibreSCRS/Other check "own: the name comes from GITHUB_REPOSITORY" 1 "while this repository is Other" "$d"
+# The project's OpenSC repository is the one LibreSCRS source that is not a
+# sibling's tag: an archive at a fixed commit, judged like any upstream archive.
+# forked <dir> <url>: add <url> as the first source, with a real sum.
+forked() { edit "$1" '/^source=(/{p;s|.*|    "opensc.tar.gz::'"$2"'"|;}'; edit "$1" "s/^sha256sums=('SKIP'/sha256sums=('$SUM' 'SKIP'/"; }
+d=$(fixture fork); forked "$d" "https://github.com/LibreSCRS/OpenSC/archive/$SUB.tar.gz"
+check "own: the project's OpenSC archive at a fixed commit" 0 "check-recipe: Pkg GREEN" "$d" "${FLAGS[@]}"
+if ! { grep -q '^own: 3 source entries, 1 of LibreSCRS/Pkg' "$W/out" \
+  && grep -q '^trust: 1 VCS source(s) at SKIP, 2 download(s)' "$W/out"; }; then
+  echo "FAIL  the OpenSC archive is not counted as a download beside the own source"; fails=1
+fi
+d=$(fixture forkother); forked "$d" "https://github.com/LibreSCRS/Other/archive/$SUB.tar.gz"
+check "own: another LibreSCRS repository's archive at a commit" 1 "fetches LibreSCRS/Other while this repository is Pkg" "$d" "${FLAGS[@]}"
+d=$(fixture forkbranch); forked "$d" "https://github.com/LibreSCRS/OpenSC/archive/main.tar.gz"
+check "own: the project's OpenSC archive of a branch" 1 "fetches LibreSCRS/OpenSC while this repository is Pkg" "$d" "${FLAGS[@]}"
+d=$(fixture forkgit); edit "$d" '/^source=(/{p;s|.*|    "git+https://github.com/LibreSCRS/OpenSC.git#commit='"$SUB"'"|;}'; edit "$d" "s/^sha256sums=('SKIP'/sha256sums=('SKIP' 'SKIP'/"
+check "own: the project's OpenSC as a git source" 1 "fetches LibreSCRS/OpenSC while this repository is Pkg" "$d" "${FLAGS[@]}"
+d=$(fixture forkskip); forked "$d" "https://github.com/LibreSCRS/OpenSC/archive/$SUB.tar.gz"; edit "$d" "s/^sha256sums=('$SUM' 'SKIP'/sha256sums=('SKIP' 'SKIP'/"
+check "trust: the project's OpenSC archive left at SKIP" 1 "not its sha256" "$d" "${FLAGS[@]}"
 
 # --- version ---
 d=$(fixture drift); echo 5.0.1 >"$d/VERSION"

@@ -16,7 +16,10 @@
 #   curl           the thirdparty/curl-source submodule's checked-out commit
 #                  (the recipe is a CONSUMER of that pin and only the fallback)
 #                  and its curlver.h
-#   opensc         the OpenSC archive commit in packaging/arch/PKGBUILD
+#   opensc         the OpenSC archive commit in packaging/arch/PKGBUILD. The
+#                  archive is OpenSC's own or this project's (OpenSC/OpenSC,
+#                  LibreSCRS/OpenSC, no other owner); the purl names the one
+#                  the recipe fetches
 #   qcbor          the one GIT_TAG in cmake/FetchQCBOR.cmake
 #   nlohmann-json  the version macros of thirdparty/nlohmann/json.hpp
 #   miniz          thirdparty/miniz/VERSION.txt, else MZ_VERSION (which is the
@@ -83,7 +86,7 @@ trap 'rm -f "$rows"' EXIT
 row() { printf '%s\t%s\t%s\t%s\t%s\n' "$@" >>"$rows"; }   # name version purl licence description
 
 probe() {  # probe <tree> <description>
-  local t="$1" why="$2" d n=0 ver="" sha="" maj min pat
+  local t="$1" why="$2" d n=0 ver="" sha="" maj min pat hit owner
   for d in "$t"/thirdparty/openssl-*; do
     [ -d "$d" ] || continue
     n=$((n + 1)); ver="${d##*/openssl-}"
@@ -102,8 +105,11 @@ probe() {  # probe <tree> <description>
     [ -z "$maj$min$pat" ] || row curl "$maj.$min.$pat" "pkg:github/curl/curl@$sha" curl "$why"
   fi
 
-  sha="$(grep -oE 'github.com/OpenSC/OpenSC/archive/[0-9a-f]{40}' "$t/packaging/arch/PKGBUILD" 2>/dev/null | grep -oE '[0-9a-f]{40}' | head -n1 || true)"
-  [ -z "$sha" ] || row opensc "git-$sha" "pkg:github/OpenSC/OpenSC@$sha" LGPL-2.1-or-later "$why"
+  hit="$(grep -oE 'github.com/(OpenSC|LibreSCRS)/OpenSC/archive/[0-9a-f]{40}' "$t/packaging/arch/PKGBUILD" 2>/dev/null | head -n1 || true)"
+  if [ -n "$hit" ]; then
+    sha="${hit##*/}" owner="${hit#github.com/}"; owner="${owner%%/*}"
+    row opensc "git-$sha" "pkg:github/$owner/OpenSC@$sha" LGPL-2.1-or-later "$why"
+  fi
 
   sha="$(sed -nE 's/^[[:space:]]*GIT_TAG[[:space:]]+([0-9a-f]{40})[[:space:]]*$/\1/p' "$t/cmake/FetchQCBOR.cmake" 2>/dev/null | head -n1 || true)"
   [ -z "$sha" ] || row qcbor "git-$sha" "pkg:github/laurencelundblade/QCBOR@$sha" BSD-3-Clause "$why"
