@@ -163,6 +163,8 @@ for t in "${tests[@]}"; do
     if [ "$st" != 0 ]; then
         printf 'FAIL  %s (exit %s)\n' "$t" "$st"
         tail -n 10 "$out" "$err" | sed 's/^/  | /' 
+        # A failed case can sit far above the tail; name every one of them.
+        grep -n -A 3 '^ *FAIL' "$out" | head -n 60 | sed 's/^/  ! /'
         failed=1
         continue
     fi

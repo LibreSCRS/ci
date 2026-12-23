@@ -20,6 +20,7 @@
 #  10  --only a dockertest declared for another platform      -> 2 (nothing judged)
 #  11  a dockertest that fails                                -> 1
 #  12  a dockertest without the trailer (same rule as default) -> 1
+#  13  a dockertest whose failed case is above the shown tail  -> 1, names it
 set -uo pipefail
 
 RUNNER="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/run-selftests.sh"
@@ -86,6 +87,10 @@ other="$(fixture other \
 $(green_sh z)")"
 failing="$(fixture failing "x.dockertest.sh=$(green_sh x)
 exit 1")"
+buried="$(fixture buried "x.dockertest.sh=$(green_sh x)
+echo 'FAIL the buried case'
+for i in \$(seq 1 15); do echo \"ok   later case \$i\"; done
+exit 1")"
 notrailer="$(fixture notrailer "x.dockertest.sh=touch \"\$MARK/x\"")"
 
 run 0 1 "$full" && ran_is 1 "a "
@@ -102,6 +107,7 @@ run 2 9 "$full" --kind docker --only && ran_is 9 "" && says 9 "--only needs a fi
 run 2 10 "$other" --kind docker --only z.dockertest.sh && ran_is 10 "" && says 10 "nothing was judged"
 run 1 11 "$failing" --kind docker && ran_is 11 "x " && says 11 "FAIL  scripts/x.dockertest.sh (exit 1)"
 run 1 12 "$notrailer" --kind docker && ran_is 12 "x " && says 12 "not the canonical trailer"
+run 1 13 "$buried" --kind docker && ran_is 13 "x " && says 13 "FAIL the buried case"
 
 echo "selftest: $cases cases, $red red-proved"
 [ "$fail" = 0 ]
