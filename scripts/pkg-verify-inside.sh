@@ -83,6 +83,8 @@ dnf)
     ;;
 zypper)
     zypper -n -q refresh >/dev/null
+    # Tumbleweed rolls and supports no partial upgrade: upgrade the image first.
+    if grep -qx 'ID="opensuse-tumbleweed"' /etc/os-release; then zypper -n -q dup >/dev/null || { echo "FAIL zypper dup"; exit 1; }; fi
     pm_tools() { zypper -n -q install "$@" >/dev/null; }
     pm_files() { zypper -n --no-gpg-checks install --allow-unsigned-rpm "$@"; }
     is_installed() { rpm -q "$1" >/dev/null 2>&1; }

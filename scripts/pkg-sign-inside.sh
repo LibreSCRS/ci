@@ -18,8 +18,10 @@ esac
 # A mirror caught mid-sync serves a repomd that names a file it does not have
 # yet; the next refresh sees the finished sync, so install is retried after one.
 pm_install() {
-    if [ "$PKG_MANAGER" = dnf ]; then dnf -y -q install "$@" >/dev/null
-    else zypper -n -q install "$@" >/dev/null; fi
+    if [ "$PKG_MANAGER" = dnf ]; then dnf -y -q install "$@" >/dev/null; return; fi
+    # Tumbleweed rolls and supports no partial upgrade: upgrade the image first.
+    if grep -qx 'ID="opensuse-tumbleweed"' /etc/os-release; then zypper -n -q dup >/dev/null || return; fi
+    zypper -n -q install "$@" >/dev/null
 }
 pm_refresh() {
     if [ "$PKG_MANAGER" = dnf ]; then dnf -y -q makecache --refresh >/dev/null 2>&1

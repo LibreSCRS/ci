@@ -94,7 +94,12 @@ mk librescrs-archive-keyring all 1.0.0-1~ubuntu26.04 ubuntu2604
 chown -R $OWN /w''', fx)
     spec = r'''
 set -eu
-case "$PM" in dnf) dnf -y -q install rpm-build >/dev/null ;; zypper) zypper -n -q install rpm-build >/dev/null ;; esac
+case "$PM" in
+    dnf) dnf -y -q install rpm-build >/dev/null ;;
+    zypper) # Tumbleweed rolls and supports no partial upgrade: upgrade the image first.
+            if grep -qx 'ID="opensuse-tumbleweed"' /etc/os-release; then zypper -n -q dup >/dev/null; fi
+            zypper -n -q install rpm-build >/dev/null ;;
+esac
 mk() {
     mkdir -p /b/SPECS
     printf 'Name: %s\nVersion: %s\nRelease: 1%%{?dist}\nSummary: fixture\nLicense: MIT\nBuildArch: noarch\n%%description\nfixture\n%%files\n' "$1" "$2" >/b/SPECS/$1.spec

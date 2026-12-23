@@ -108,10 +108,17 @@ prepare_dnf() {
 
 # shellcheck disable=SC2329  # called as "prepare_$MANAGER"
 prepare_zypper() {
+    # Tumbleweed rolls and supports no partial upgrade: upgrade the image first.
+    if grep -qx 'ID="opensuse-tumbleweed"' /etc/os-release; then zypper -n -q dup >/dev/null || cannot "zypper dup"; fi
     if [ "${PROBE_KEEP_IMAGE_DEFAULTS:-}" = 1 ]; then
         say "the image's no-recommends.conf is kept"
     else
-        rm -f /usr/etc/zypp/zypp.conf.d/no-recommends.conf
+        # by content: the file was no-recommends.conf and is 50-no-recommends.conf
+        # since zypp-no-recommends 4.0
+        local f
+        for f in /usr/etc/zypp/zypp.conf.d/*.conf; do
+            if grep -qsE '^[[:space:]]*solver\.onlyRequires[[:space:]]*=[[:space:]]*true' "$f"; then rm -f -- "$f"; fi
+        done
         ! grep -rqsE '^[[:space:]]*solver\.onlyRequires[[:space:]]*=[[:space:]]*true' /etc/zypp /usr/etc/zypp \
             || cannot "solver.onlyRequires is still set"
     fi

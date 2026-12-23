@@ -118,6 +118,8 @@ dnf)
 zypper)
     pm_install() { zypper -n -q --no-gpg-checks install --allow-unsigned-rpm "$@"; }
     zypper -n -q refresh >/dev/null
+    # Tumbleweed rolls and supports no partial upgrade: upgrade the image first.
+    if grep -qx 'ID="opensuse-tumbleweed"' /etc/os-release; then zypper -n -q dup >/dev/null; fi
     pm_install rpm-build tar gzip gawk ninja file >/dev/null
     defines+=( --define "dist .$SLUG" --define "__builder /usr/bin/ninja" --define "_vpath_builddir ." )
     ;;

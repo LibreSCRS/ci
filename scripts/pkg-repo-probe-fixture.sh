@@ -97,7 +97,9 @@ EOF
 set -euo pipefail
 case "$PKG_MANAGER" in
     dnf)    dnf -y -q install rpm-build >/dev/null ;;
-    zypper) zypper -n -q install rpm-build >/dev/null ;;
+    zypper) # Tumbleweed rolls and supports no partial upgrade: upgrade the image first.
+            if grep -qx 'ID="opensuse-tumbleweed"' /etc/os-release; then zypper -n -q dup >/dev/null; fi
+            zypper -n -q install rpm-build >/dev/null ;;
 esac
 mk() {  # mk REPO NAME VERSION [spec header lines...]
     local repo=$1 name=$2 ver=$3; shift 3
